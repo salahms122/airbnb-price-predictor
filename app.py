@@ -338,10 +338,11 @@ with k4:
 st.markdown("<div style='height: 18px;'></div>", unsafe_allow_html=True)
 
 # --- NAVIGATION TABS ---
-tab1, tab2, tab3, tab4 = st.tabs([
+tab1, tab2, tab3, tab4, tab5 = st.tabs([
     "🎯 Vue d'ensemble & Carte",
     "💡 Optimisation & Revenus",
     "📊 Étude de Marché",
+    "🛋️ Home Staging IA",
     "🧠 Modèle IA"
 ])
 
