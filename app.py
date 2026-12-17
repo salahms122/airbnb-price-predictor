@@ -484,7 +484,80 @@ with tab3:
         fig_bar.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
         st.plotly_chart(fig_bar, use_container_width=True)
 
-# === TAB 4 ===
+# === TAB 4 : HOME STAGING IA ===
+with tab4:
+    st.markdown("### 🛋️ Aménagement Virtuel & Impact Tarifaire (Home Staging IA)")
+    st.caption("Importez la photo d'une pièce vide, choisissez un style et estimez la plus-value sur votre loyer.")
+
+    col_cfg1, col_cfg2, col_cfg3 = st.columns(3)
+    with col_cfg1:
+        style_ia = st.selectbox("Style d'aménagement", ["Scandinave Moderne", "Contemporain Luxe", "Minimaliste", "Bohème Chic", "Industriel"])
+    with col_cfg2:
+        piece_ia = st.selectbox("Type de pièce", ["Salon principal", "Chambre", "Cuisine", "Salle à manger", "Bureau"])
+    with col_cfg3:
+        gamme_ia = st.selectbox("Qualité du mobilier", ["Standard", "Confort +", "Haut de gamme"])
+
+    uploaded_file = st.file_uploader("📤 Uploader une photo de la pièce vide (JPG / PNG)", type=["jpg", "jpeg", "png"])
+
+    if uploaded_file is not None:
+        col_av, col_ap = st.columns(2)
+        with col_av:
+            st.markdown("**Avant : Espace vide**")
+            st.image(uploaded_file, use_container_width=True)
+
+        if st.button("Meubler via IA ✨", use_container_width=True):
+            # Calcul d'impact XGBoost (simulation +équipements / meilleure note)
+            bonus_eq = {"Standard": 8, "Confort +": 15, "Haut de gamme": 22}[gamme_ia]
+            new_eq = min(80, nb_equipements + bonus_eq)
+            new_note = min(5.0, round(review_scores_rating + 0.15, 2))
+            staged_price = predict_one(model, {
+                **base_input,
+                "nb_equipements": new_eq,
+                "review_scores_rating": new_note,
+                "review_scores_cleanliness": new_note
+            })
+            gain_nuit = max(0.0, staged_price - pred_price)
+            gain_an = gain_nuit * 365 * 0.70  # base 70% occupation
+
+            with col_ap:
+                st.markdown(f"**Après : Meublé Style {style_ia}**")
+                if "REPLICATE_API_TOKEN" in st.secrets:
+                    try:
+                        import replicate
+                        with st.spinner("Génération de l'aménagement par l'IA..."):
+                            prompt = (
+                                f"Professional interior design photo of a furnished {piece_ia.lower()}, "
+                                f"{style_ia.lower()} style, {gamme_ia.lower()} furniture, natural light, "
+                                f"keep exact same walls, floor and windows, photorealistic, architectural digest"
+                            )
+                            output = replicate.run(
+                                "adirik/interior-design:76604baddc85b1b4616e1c6475eca080da339c8875bd4996705440484a6eac38",
+                                input={
+                                    "image": uploaded_file,
+                                    "prompt": prompt,
+                                    "negative_prompt": "lowres, watermark, banner, logo, text, deformed, blurry",
+                                }
+                            )
+                            st.image(str(output), use_container_width=True)
+                    except Exception as e:
+                        st.error(f"Erreur API Replicate : {e}")
+                else:
+                    st.warning("Ajoute `REPLICATE_API_TOKEN` dans les Secrets Streamlit Cloud pour générer l'image IA.")
+
+            # Carte d'impact tarifaire
+            pct_gain = (gain_nuit / pred_price * 100) if pred_price > 0 else 0
+            st.markdown(f"""
+            <div class="est-card" style="margin-top: 16px; border-left-color: #00A699;">
+                <div style="font-size:1.1rem; font-weight:800; color:#0F172A;">
+                    Impact estimé : <span style="color:#FF385C;">+{gain_nuit:.2f} € / nuit</span>
+                    • Revenu annuel potentiel : <span style="color:#00A699;">+{gain_an:,.0f} € / an</span>
+                </div>
+                <div style="font-size:0.9rem; color:#475569; margin-top:4px;">
+                    Prix estimé meublé : <b>{staged_price:.2f} € / nuit</b> (vs {pred_price:.2f} € vide, +{pct_gain:.1f}%) • <b>+{bonus_eq} équipements détectés</b>
+                </div>
+            </div>
+            """.replace(",", " "), unsafe_allow_html=True)
+# === TAB 5 ===
 with tab4:
     col_m1, col_m2 = st.columns([1, 1.5])
     with col_m1:
