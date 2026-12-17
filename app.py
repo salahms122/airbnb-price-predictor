@@ -116,7 +116,7 @@ df_map = df[df["ville"] == ville].copy()
 if len(df_map) > 3000:
     df_map = df_map.sample(3000, random_state=42)
 
-fig_map = px.scatter_mapbox(
+fig_map = px.scatter_map(
     df_map,
     lat="latitude",
     lon="longitude",
@@ -127,7 +127,7 @@ fig_map = px.scatter_mapbox(
     hover_data=["room_type", "bedrooms", "review_scores_rating", "price"],
     zoom=11,
     height=550,
-    mapbox_style="open-street-map",
+    map_style="open-street-map",
     title=f"Répartition géographique et prix Airbnb — {ville}"
 )
 st.plotly_chart(fig_map, use_container_width=True)
