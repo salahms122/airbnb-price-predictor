@@ -1,21 +1,57 @@
 import streamlit as st
 import pandas as pd
 import numpy as np
-import joblib
 import plotly.express as px
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.impute import SimpleImputer
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from xgboost import XGBRegressor
 
 st.set_page_config(page_title="Airbnb Price Predictor", page_icon="🏠", layout="wide")
-
-@st.cache_resource
-def load_model():
-    return joblib.load("best_airbnb_model.joblib")
 
 @st.cache_data
 def load_data():
     return pd.read_parquet("airbnb_clean.parquet")
 
-model = load_model()
+@st.cache_resource
+def load_model(df_ml):
+    features_num = [
+        "accommodates", "bedrooms", "beds", "bathrooms",
+        "distance_centre_km", "nb_equipements",
+        "host_is_superhost", "host_listings_count",
+        "minimum_nights", "availability_365",
+        "number_of_reviews", "reviews_per_month",
+        "review_scores_rating", "review_scores_cleanliness", "review_scores_location",
+        "instant_bookable"
+    ]
+    features_cat = ["ville", "room_type"]
+
+    X = df_ml[features_num + features_cat]
+    y = np.log1p(df_ml["price"])
+
+    preprocessor = ColumnTransformer(
+        transformers=[
+            ("num", Pipeline([
+                ("imputer", SimpleImputer(strategy="median")),
+                ("scaler", StandardScaler())
+            ]), features_num),
+            ("cat", Pipeline([
+                ("imputer", SimpleImputer(strategy="most_frequent")),
+                ("onehot", OneHotEncoder(handle_unknown="ignore"))
+            ]), features_cat)
+        ]
+    )
+
+    pipe = Pipeline(steps=[
+        ("preprocessor", preprocessor),
+        ("model", XGBRegressor(n_estimators=200, learning_rate=0.05, max_depth=8, random_state=42, n_jobs=-1))
+    ])
+    pipe.fit(X, y)
+    return pipe
+
 df = load_data()
+model = load_model(df)
 
 st.title("🏠 Prédicteur de Prix Airbnb (IA - XGBoost)")
 st.markdown("Estimation intelligente du prix par nuit pour **Bordeaux, Lyon, Paris et Pays Basque**.")
