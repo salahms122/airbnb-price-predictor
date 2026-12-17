@@ -106,3 +106,28 @@ with col2:
     avg_price = df.groupby(["ville", "room_type"])["price"].median().reset_index()
     fig_bar = px.bar(avg_price, x="ville", y="price", color="room_type", barmode="group", title="Prix médian par ville et type de logement (€)")
     st.plotly_chart(fig_bar, use_container_width=True)
+
+# --- CARTE INTERACTIVE ---
+st.subheader("🗺️ Carte interactive des logements par prix")
+
+df_map = df[df["ville"] == ville].copy()
+
+# Limitation à 3000 points pour garder l'app rapide
+if len(df_map) > 3000:
+    df_map = df_map.sample(3000, random_state=42)
+
+fig_map = px.scatter_mapbox(
+    df_map,
+    lat="latitude",
+    lon="longitude",
+    color="price",
+    size="accommodates",
+    color_continuous_scale="Turbo",
+    range_color=[df_map["price"].quantile(0.05), df_map["price"].quantile(0.95)],
+    hover_data=["room_type", "bedrooms", "review_scores_rating", "price"],
+    zoom=11,
+    height=550,
+    mapbox_style="open-street-map",
+    title=f"Répartition géographique et prix Airbnb — {ville}"
+)
+st.plotly_chart(fig_map, use_container_width=True)
