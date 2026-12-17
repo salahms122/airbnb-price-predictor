@@ -539,7 +539,7 @@ with tab4:
                                 f"Do NOT change the architecture of the room."
                             )
 
-                            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp-image-generation:generateContent?key={st.secrets['GEMINI_API_KEY']}"
+                            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key={st.secrets['GEMINI_API_KEY']}"
                             payload = {
                                 "contents": [{
                                     "parts": [
