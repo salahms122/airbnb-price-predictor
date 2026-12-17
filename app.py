@@ -9,78 +9,184 @@ from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
 from xgboost import XGBRegressor
 
-# --- CONFIGURATION PAGE ---
+# --- PAGE CONFIG ---
 st.set_page_config(
-    page_title="Airbnb Price Predictor AI • Pro",
+    page_title="AirStay Analytics • Pricing AI",
     page_icon="🏠",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# --- CUSTOM CSS (DESIGN SAAS PRO) ---
+# --- DESIGN SYSTEM CSS (STYLE NEXT.JS / SAAS) ---
 st.markdown("""
 <style>
-    .main { background-color: #F8F9FA; }
-    .hero-box {
-        background: linear-gradient(135deg, #FF385C 0%, #BD1E59 100%);
-        padding: 28px 32px;
-        border-radius: 18px;
-        color: white;
-        margin-bottom: 24px;
-        box-shadow: 0 10px 25px rgba(255, 56, 92, 0.22);
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    html, body, [class*="css"] {
+        font-family: 'Inter', sans-serif;
     }
-    .hero-box h1 { color: white !important; margin: 0; font-size: 2.3rem; font-weight: 800; }
-    .hero-box p { color: #FFE4E9; font-size: 1.05rem; margin-top: 8px; margin-bottom: 0; }
-    .badge {
-        display: inline-block;
-        background: rgba(255,255,255,0.2);
-        padding: 4px 12px;
-        border-radius: 20px;
+
+    /* Fond global très propre */
+    .stApp {
+        background-color: #F4F6F9;
+    }
+
+    /* Cacher le header et footer par défaut de Streamlit */
+    #MainMenu {visibility: hidden;}
+    footer {visibility: hidden;}
+    header {visibility: hidden;}
+
+    /* Sidebar épurée */
+    section[data-testid="stSidebar"] {
+        background-color: #FFFFFF;
+        border-right: 1px solid #E5E7EB;
+    }
+
+    /* Top Navbar */
+    .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #0F172A;
+        padding: 18px 28px;
+        border-radius: 16px;
+        margin-bottom: 22px;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+    }
+    .topbar-title {
+        color: #FFFFFF;
+        font-size: 1.55rem;
+        font-weight: 800;
+        letter-spacing: -0.5px;
+        margin: 0;
+    }
+    .topbar-title span {
+        color: #FF385C;
+    }
+    .topbar-sub {
+        color: #94A3B8;
+        font-size: 0.88rem;
+        margin-top: 2px;
+    }
+    .status-pill {
+        background: rgba(16, 185, 129, 0.15);
+        color: #34D399;
+        border: 1px solid rgba(16, 185, 129, 0.3);
+        padding: 6px 14px;
+        border-radius: 999px;
         font-size: 0.8rem;
         font-weight: 600;
-        margin-top: 12px;
-        margin-right: 6px;
     }
-    div[data-testid="stMetric"] {
-        background-color: #FFFFFF;
-        border: 1px solid #EAECEF;
-        padding: 16px 20px;
-        border-radius: 14px;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.03);
-    }
-    .price-card {
+
+    /* KPI Cards modernes */
+    .kpi-card {
         background: #FFFFFF;
-        border-left: 7px solid #FF385C;
-        padding: 22px 26px;
+        border: 1px solid #E5E7EB;
         border-radius: 14px;
-        box-shadow: 0 6px 20px rgba(0,0,0,0.06);
-        margin-bottom: 20px;
+        padding: 18px 20px;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
-    .price-value { font-size: 2.7rem; font-weight: 800; color: #FF385C; margin: 0; }
-    .price-sub { color: #555; font-size: 0.96rem; margin-top: 6px; }
+    .kpi-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
+    }
+    .kpi-label {
+        color: #64748B;
+        font-size: 0.78rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .kpi-val {
+        color: #0F172A;
+        font-size: 1.75rem;
+        font-weight: 800;
+        margin-top: 4px;
+        letter-spacing: -0.5px;
+    }
+    .kpi-badge {
+        display: inline-block;
+        margin-top: 6px;
+        font-size: 0.76rem;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 6px;
+        background: #F1F5F9;
+        color: #475569;
+    }
+    .kpi-badge.green { background: #ECFDF5; color: #059669; }
+    .kpi-badge.red { background: #FFF1F2; color: #E11D48; }
+
+    /* Hero Estimation Card */
+    .est-card {
+        background: linear-gradient(135deg, #FFFFFF 0%, #FFF5F7 100%);
+        border: 1px solid #FECDD3;
+        border-left: 6px solid #FF385C;
+        border-radius: 16px;
+        padding: 22px 26px;
+        margin-bottom: 18px;
+        box-shadow: 0 4px 16px rgba(255, 56, 92, 0.08);
+    }
+    .est-price {
+        font-size: 2.8rem;
+        font-weight: 800;
+        color: #0F172A;
+        letter-spacing: -1px;
+        line-height: 1.1;
+    }
+    .est-price span {
+        color: #FF385C;
+    }
+
+    /* Section Card wrapper */
+    .section-box {
+        background: #FFFFFF;
+        border: 1px solid #E5E7EB;
+        border-radius: 16px;
+        padding: 20px;
+        margin-bottom: 18px;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.02);
+    }
+
+    /* Tabs en mode "Pills" */
+    div[data-baseweb="tab-list"] {
+        gap: 8px;
+        background: #FFFFFF;
+        padding: 6px;
+        border-radius: 12px;
+        border: 1px solid #E5E7EB;
+        margin-bottom: 18px;
+    }
+    button[data-baseweb="tab"] {
+        border-radius: 8px !important;
+        padding: 8px 18px !important;
+        font-weight: 600 !important;
+        font-size: 0.9rem !important;
+        color: #475569 !important;
+        border: none !important;
+    }
+    button[data-baseweb="tab"][aria-selected="true"] {
+        background-color: #0F172A !important;
+        color: #FFFFFF !important;
+    }
+
+    /* Tip Cards */
     .tip-card {
         background: #FFFFFF;
-        border: 1px solid #E8F5E9;
+        border: 1px solid #E5E7EB;
         border-left: 5px solid #00A699;
-        padding: 14px 18px;
-        border-radius: 10px;
+        padding: 15px 18px;
+        border-radius: 12px;
         margin-bottom: 10px;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.03);
-    }
-    .tip-gain { color: #00A699; font-weight: 800; font-size: 1.15rem; }
-    div.stButton > button:first-child {
-        background: linear-gradient(90deg, #FF385C 0%, #E00B41 100%);
-        color: white;
-        border: none;
-        border-radius: 10px;
-        padding: 0.65rem 1.2rem;
-        font-weight: 700;
-        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
     }
 </style>
 """, unsafe_allow_html=True)
 
-# --- CHARGEMENT DES DONNÉES & MODÈLE ---
+# --- CHARGEMENT & MODÈLE ---
 @st.cache_data
 def load_data():
     return pd.read_parquet("airbnb_clean.parquet")
@@ -101,20 +207,18 @@ def load_model(df_ml):
     X = df_ml[FEATURES_NUM + FEATURES_CAT]
     y = np.log1p(df_ml["price"])
 
-    preprocessor = ColumnTransformer(
-        transformers=[
-            ("num", Pipeline([
-                ("imputer", SimpleImputer(strategy="median")),
-                ("scaler", StandardScaler())
-            ]), FEATURES_NUM),
-            ("cat", Pipeline([
-                ("imputer", SimpleImputer(strategy="most_frequent")),
-                ("onehot", OneHotEncoder(handle_unknown="ignore"))
-            ]), FEATURES_CAT)
-        ]
-    )
+    preprocessor = ColumnTransformer([
+        ("num", Pipeline([
+            ("imputer", SimpleImputer(strategy="median")),
+            ("scaler", StandardScaler())
+        ]), FEATURES_NUM),
+        ("cat", Pipeline([
+            ("imputer", SimpleImputer(strategy="most_frequent")),
+            ("onehot", OneHotEncoder(handle_unknown="ignore"))
+        ]), FEATURES_CAT)
+    ])
 
-    pipe = Pipeline(steps=[
+    pipe = Pipeline([
         ("preprocessor", preprocessor),
         ("model", XGBRegressor(n_estimators=200, learning_rate=0.05, max_depth=8, random_state=42, n_jobs=-1))
     ])
@@ -127,43 +231,32 @@ def predict_one(pipe, data_dict):
 df = load_data()
 model = load_model(df)
 
-# --- HERO HEADER ---
-st.markdown("""
-<div class="hero-box">
-    <h1>🏠 Airbnb Price Predictor AI</h1>
-    <p>Plateforme intelligente de tarification dynamique, d'analyse géospatiale et d'aide à la décision pour hôtes</p>
-    <span class="badge">⚡ XGBoost Engine</span>
-    <span class="badge">🗺️ Cartographie Live</span>
-    <span class="badge">💡 Simulateur What-If</span>
-    <span class="badge">🇫🇷 4 Marchés Français</span>
-</div>
-""", unsafe_allow_html=True)
-
-# --- SIDEBAR ---
+# --- SIDEBAR ÉPURÉE ---
 with st.sidebar:
-    st.markdown("## ⚙️ Configuration du bien")
-    ville = st.selectbox("📍 Ville", sorted(df["ville"].unique()))
-    room_type = st.selectbox("🛏️ Type de logement", sorted(df["room_type"].unique()))
+    st.markdown("### 🏠 **AirStay** <span style='color:#FF385C;'>AI</span>", unsafe_allow_html=True)
+    st.caption("Simulateur de tarification intelligente")
+    st.markdown("---")
+
+    ville = st.selectbox("📍 Marché / Ville", sorted(df["ville"].unique()))
+    room_type = st.selectbox("🛏️ Type de bien", sorted(df["room_type"].unique()))
+
+    with st.expander("📐 Capacité & Emplacement", expanded=True):
+        accommodates = st.slider("Voyageurs", 1, 16, 4)
+        bedrooms = st.slider("Chambres", 0, 10, 2)
+        beds = st.slider("Lits", 1, 16, 2)
+        bathrooms = st.number_input("Salles de bain", 0.5, 10.0, 1.0, step=0.5)
+        distance_centre_km = st.slider("Distance centre (km)", 0.0, 20.0, 2.5, step=0.1)
+
+    with st.expander("✨ Confort & Réputation", expanded=True):
+        nb_equipements = st.slider("Équipements", 1, 80, 25)
+        review_scores_rating = st.slider("Note globale (/5)", 1.0, 5.0, 4.7, step=0.05)
+        host_is_superhost = int(st.toggle("⭐ Hôte Superhost", value=False))
+        instant_bookable = int(st.toggle("⚡ Réservation instantanée", value=False))
 
     st.markdown("---")
-    st.markdown("### 📐 Capacité & Emplacement")
-    accommodates = st.slider("Voyageurs", 1, 16, 4)
-    bedrooms = st.slider("Chambres", 0, 10, 2)
-    beds = st.slider("Lits", 1, 16, 2)
-    bathrooms = st.number_input("Salles de bain", 0.5, 10.0, 1.0, step=0.5)
-    distance_centre_km = st.slider("Distance au centre (km)", 0.0, 20.0, 2.5, step=0.1)
+    st.caption("Données : `airbnb_clean.parquet` • Modèle : **XGBoost**")
 
-    st.markdown("---")
-    st.markdown("### ✨ Confort & Réputation")
-    nb_equipements = st.slider("Nombre d'équipements", 1, 80, 25)
-    review_scores_rating = st.slider("Note globale (/5)", 1.0, 5.0, 4.7, step=0.05)
-    host_is_superhost = int(st.toggle("⭐ Hôte Superhost", value=False))
-    instant_bookable = int(st.toggle("⚡ Réservation instantanée", value=False))
-
-    st.markdown("---")
-    predict_btn = st.button("Actualiser l'estimation 🚀")
-
-# --- DONNÉES DE BASE POUR PRÉDICTION ---
+# --- CALCULS ---
 base_input = {
     "accommodates": accommodates,
     "bedrooms": bedrooms,
@@ -187,59 +280,99 @@ base_input = {
 
 pred_price = predict_one(model, base_input)
 df_city = df[df["ville"] == ville].copy()
+city_type_df = df_city[df_city["room_type"] == room_type]
+city_median = city_type_df["price"].median() if len(city_type_df) > 0 else df_city["price"].median()
+diff_pct = ((pred_price - city_median) / city_median) * 100 if city_median > 0 else 0
 
-# --- KPI CARDS ---
-c1, c2, c3, c4 = st.columns(4)
-c1.metric(f"Prix médian ({ville})", f"{df_city['price'].median():.0f} € / nuit")
-c2.metric("Annonces analysées", f"{len(df_city):,}".replace(",", " "))
+# --- TOP NAVBAR ---
+st.markdown(f"""
+<div class="topbar">
+    <div>
+        <div class="topbar-title">AirStay <span>Analytics</span></div>
+        <div class="topbar-sub">Intelligence tarifaire & cartographie prédictive • {ville}</div>
+    </div>
+    <div class="status-pill">● XGBoost Engine Live</div>
+</div>
+""", unsafe_allow_html=True)
+
+# --- KPI STRIP ---
+k1, k2, k3, k4 = st.columns(4)
 superhost_pct = (df_city["host_is_superhost"].mean() * 100) if "host_is_superhost" in df_city.columns else 0
-c3.metric("Taux de Superhosts", f"{superhost_pct:.1f} %")
 avg_rating = df_city["review_scores_rating"].mean() if "review_scores_rating" in df_city.columns else 0
-c4.metric("Note moyenne", f"{avg_rating:.2f} / 5")
+badge_cls = "green" if diff_pct >= 0 else "red"
+badge_txt = f"{'+' if diff_pct >= 0 else ''}{diff_pct:.1f}% vs médiane"
 
-st.markdown("<br>", unsafe_allow_html=True)
+with k1:
+    st.markdown(f"""
+    <div class="kpi-card">
+        <div class="kpi-label">Prix Estimé (IA)</div>
+        <div class="kpi-val">{pred_price:.0f} €</div>
+        <div class="kpi-badge {badge_cls}">{badge_txt}</div>
+    </div>
+    """, unsafe_allow_html=True)
+with k2:
+    st.markdown(f"""
+    <div class="kpi-card">
+        <div class="kpi-label">Médiane {ville}</div>
+        <div class="kpi-val">{city_median:.0f} €</div>
+        <div class="kpi-badge">{room_type}</div>
+    </div>
+    """, unsafe_allow_html=True)
+with k3:
+    st.markdown(f"""
+    <div class="kpi-card">
+        <div class="kpi-label">Annonces Analysées</div>
+        <div class="kpi-val">{len(df_city):,}</div>
+        <div class="kpi-badge">Base active</div>
+    </div>
+    """.replace(",", " "), unsafe_allow_html=True)
+with k4:
+    st.markdown(f"""
+    <div class="kpi-card">
+        <div class="kpi-label">Taux Superhosts</div>
+        <div class="kpi-val">{superhost_pct:.1f}%</div>
+        <div class="kpi-badge green">Note moy. {avg_rating:.2f}/5</div>
+    </div>
+    """, unsafe_allow_html=True)
 
-# --- NAVIGATION PAR ONGLETS ---
+st.markdown("<div style='height: 18px;'></div>", unsafe_allow_html=True)
+
+# --- NAVIGATION TABS ---
 tab1, tab2, tab3, tab4 = st.tabs([
-    "🎯 Estimation & Carte",
-    "💡 Conseils & Rentabilité",
-    "📊 Analyse de marché",
+    "🎯 Vue d'ensemble & Carte",
+    "💡 Optimisation & Revenus",
+    "📊 Étude de Marché",
     "🧠 Modèle IA"
 ])
 
-# === TAB 1 : ESTIMATION, CARTE & BENCHMARK ===
+# === TAB 1 ===
 with tab1:
     low_p, high_p = pred_price * 0.88, pred_price * 1.12
-    city_type_df = df_city[df_city["room_type"] == room_type]
-    city_median = city_type_df["price"].median() if len(city_type_df) > 0 else df_city["price"].median()
-    diff_pct = ((pred_price - city_median) / city_median) * 100 if city_median > 0 else 0
-    pos_txt = f"+{diff_pct:.1f}% au-dessus" if diff_pct >= 0 else f"{diff_pct:.1f}% en-dessous"
-
-    col_res, col_dl = st.columns([4, 1])
-    with col_res:
+    c_left, c_right = st.columns([3.5, 1])
+    with c_left:
         st.markdown(f"""
-        <div class="price-card">
-            <div style="font-size: 0.88rem; font-weight: 700; color: #888; text-transform: uppercase;">
-                Estimation XGBoost • {ville} ({room_type})
+        <div class="est-card">
+            <div style="font-size:0.78rem; font-weight:700; color:#64748B; text-transform:uppercase; letter-spacing:0.6px;">
+                Recommandation tarifaire optimale • {ville}
             </div>
-            <div class="price-value">{pred_price:.2f} € <span style="font-size: 1.2rem; font-weight: 500; color: #444;">/ nuit</span></div>
-            <div class="price-sub">
-                Fourchette conseillée : <b>{low_p:.0f} € – {high_p:.0f} €</b> &nbsp;|&nbsp;
-                Positionnement marché : <b>{pos_txt} de la médiane ({city_median:.0f} €)</b>
+            <div class="est-price"><span>{pred_price:.2f} €</span> <span style="font-size:1.1rem; font-weight:500; color:#64748B;">/ nuit</span></div>
+            <div style="color:#475569; font-size:0.92rem; margin-top:6px;">
+                Fourchette compétitive : <b>{low_p:.0f} € – {high_p:.0f} €</b> &nbsp;•&nbsp;
+                Profil : <b>{accommodates} voyageurs, {bedrooms} ch., {distance_centre_km} km du centre</b>
             </div>
         </div>
         """, unsafe_allow_html=True)
-    with col_dl:
+    with c_right:
         report_df = pd.DataFrame([{**base_input, "prix_estime_eur": round(pred_price, 2), "fourchette_basse": round(low_p, 2), "fourchette_haute": round(high_p, 2)}])
         st.download_button(
-            "📥 Export CSV",
+            "📥 Exporter Rapport CSV",
             report_df.to_csv(index=False).encode("utf-8"),
-            file_name=f"estimation_airbnb_{ville}.csv",
+            file_name=f"airstay_{ville}.csv",
             mime="text/csv",
             use_container_width=True
         )
 
-    st.subheader(f"🗺️ Carte interactive des prix — {ville}")
+    st.markdown("<div style='font-weight:700; font-size:1.05rem; color:#0F172A; margin-bottom:8px;'>🗺️ Cartographie interactive des prix</div>", unsafe_allow_html=True)
     df_map = df_city.sample(min(3000, len(df_city)), random_state=42)
     fig_map = px.scatter_map(
         df_map,
@@ -252,139 +385,129 @@ with tab1:
         hover_data=["room_type", "bedrooms", "review_scores_rating", "price"],
         center={"lat": df_map["latitude"].mean(), "lon": df_map["longitude"].mean()},
         zoom=11,
-        height=500,
+        height=480,
         map_style="carto-positron"
     )
-    fig_map.update_layout(margin={"r": 0, "t": 10, "l": 0, "b": 0})
+    fig_map.update_layout(margin={"r": 0, "t": 0, "l": 0, "b": 0}, paper_bgcolor="rgba(0,0,0,0)")
     st.plotly_chart(fig_map, use_container_width=True)
 
-    st.subheader("🔎 Logements similaires sur le marché (Benchmark réel)")
-    sim_df = city_type_df.copy()
-    if len(sim_df) > 0:
-        sim_df["diff_cap"] = (sim_df["accommodates"] - accommodates).abs()
-        top_sim = sim_df.sort_values(["diff_cap", "price"]).head(6)[
+    st.markdown("<div style='height: 14px;'></div>", unsafe_allow_html=True)
+    st.markdown("<div style='font-weight:700; font-size:1.05rem; color:#0F172A; margin-bottom:8px;'>🔎 Comparables réels sur le marché</div>", unsafe_allow_html=True)
+    if len(city_type_df) > 0:
+        sim_df = city_type_df.copy()
+        sim_df["diff"] = (sim_df["accommodates"] - accommodates).abs()
+        top_sim = sim_df.sort_values(["diff", "price"]).head(6)[
             ["ville", "room_type", "accommodates", "bedrooms", "distance_centre_km", "review_scores_rating", "price"]
         ].rename(columns={
             "ville": "Ville", "room_type": "Type", "accommodates": "Voyageurs",
-            "bedrooms": "Chambres", "distance_centre_km": "Dist. centre (km)",
-            "review_scores_rating": "Note (/5)", "price": "Prix réel (€)"
+            "bedrooms": "Chambres", "distance_centre_km": "Dist. (km)",
+            "review_scores_rating": "Note", "price": "Prix (€)"
         })
         st.dataframe(top_sim, use_container_width=True, hide_index=True)
 
-# === TAB 2 : RECOMMANDATIONS WHAT-IF & RENTABILITÉ ===
+# === TAB 2 ===
 with tab2:
-    col_tips, col_rev = st.columns([1.2, 1])
-
-    with col_tips:
-        st.subheader("💡 Comment augmenter votre prix ? (Simulation What-If)")
-        st.caption("Impact estimé en temps réel par le modèle XGBoost sur votre configuration actuelle.")
-
+    col_t, col_r = st.columns([1.2, 1])
+    with col_t:
+        st.markdown("#### 💡 Leviers pour augmenter votre tarif")
         scenarios = []
         if host_is_superhost == 0:
             p = predict_one(model, {**base_input, "host_is_superhost": 1})
-            scenarios.append(("⭐ Devenir Superhost", "Améliore la confiance et le taux de conversion.", p - pred_price))
+            scenarios.append(("⭐ Passer Superhost", "Badge de confiance & meilleur classement Airbnb", p - pred_price))
         if instant_bookable == 0:
             p = predict_one(model, {**base_input, "instant_bookable": 1})
-            scenarios.append(("⚡ Activer la réservation instantanée", "Augmente la visibilité dans l'algorithme Airbnb.", p - pred_price))
+            scenarios.append(("⚡ Réservation instantanée", "Conversion plus rapide sur mobile", p - pred_price))
         if nb_equipements < 65:
             new_eq = min(80, nb_equipements + 15)
             p = predict_one(model, {**base_input, "nb_equipements": new_eq})
-            scenarios.append((f"🛠️ Ajouter +15 équipements ({nb_equipements} → {new_eq})", "Ex: Climatisation, Wi-Fi fibre, machine à café, espace travail.", p - pred_price))
+            scenarios.append((f"🛠️ +15 équipements ({nb_equipements}→{new_eq})", "Clim, Wi-Fi fibre, machine à café, bureau", p - pred_price))
         if review_scores_rating < 4.9:
-            new_note = min(5.0, round(review_scores_rating + 0.25, 2))
-            p = predict_one(model, {**base_input, "review_scores_rating": new_note, "review_scores_cleanliness": new_note, "review_scores_location": new_note})
-            scenarios.append((f"🏆 Améliorer la note ({review_scores_rating:.2f} → {new_note:.2f}/5)", "Miser sur la propreté et la réactivité avec les voyageurs.", p - pred_price))
+            new_n = min(5.0, round(review_scores_rating + 0.25, 2))
+            p = predict_one(model, {**base_input, "review_scores_rating": new_n, "review_scores_cleanliness": new_n, "review_scores_location": new_n})
+            scenarios.append((f"🏆 Améliorer la note ({review_scores_rating:.2f}→{new_n:.2f})", "Propreté irréprochable & accueil", p - pred_price))
 
         scenarios.sort(key=lambda x: x[2], reverse=True)
         for title, desc, delta in scenarios:
-            sign = "+" if delta >= 0 else ""
-            monthly_gain = delta * 21  # base 70% occupation
+            s = "+" if delta >= 0 else ""
             st.markdown(f"""
             <div class="tip-card">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <div>
-                        <div style="font-weight:700; font-size:1.02rem; color:#222;">{title}</div>
-                        <div style="font-size:0.88rem; color:#666;">{desc}</div>
-                    </div>
-                    <div style="text-align:right;">
-                        <div class="tip-gain">{sign}{delta:.2f} € / nuit</div>
-                        <div style="font-size:0.8rem; color:#888;">~{sign}{monthly_gain:.0f} € / mois (à 70%)</div>
-                    </div>
+                <div>
+                    <div style="font-weight:700; color:#0F172A;">{title}</div>
+                    <div style="font-size:0.84rem; color:#64748B;">{desc}</div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-weight:800; color:#00A699; font-size:1.1rem;">{s}{delta:.2f} € / nuit</div>
+                    <div style="font-size:0.78rem; color:#64748B;">~{s}{delta*21:.0f} € / mois</div>
                 </div>
             </div>
             """, unsafe_allow_html=True)
 
-    with col_rev:
-        st.subheader("💰 Simulateur de Revenus")
-        occ = st.slider("Taux d'occupation estimé (%)", 20, 95, 70, step=5)
-        nights_month = 30 * (occ / 100)
-        rev_month = pred_price * nights_month
-        rev_year = rev_month * 12
-
+    with col_r:
+        st.markdown("#### 💰 Projection de Revenus")
+        occ = st.slider("Taux d'occupation (%)", 20, 95, 70, step=5)
+        rev_m = pred_price * 30 * (occ / 100)
+        rev_y = rev_m * 12
         r1, r2 = st.columns(2)
-        r1.metric("Revenu mensuel", f"{rev_month:,.0f} €".replace(",", " "))
-        r2.metric("Revenu annuel", f"{rev_year:,.0f} €".replace(",", " "))
+        r1.metric("Mensuel brut", f"{rev_m:,.0f} €".replace(",", " "))
+        r2.metric("Annuel brut", f"{rev_y:,.0f} €".replace(",", " "))
 
         proj_df = pd.DataFrame({
             "Scénario": ["Prudent (50%)", f"Cible ({occ}%)", "Optimiste (85%)"],
-            "Revenu annuel (€)": [pred_price * 365 * 0.50, rev_year, pred_price * 365 * 0.85]
+            "Revenu (€)": [pred_price * 365 * 0.50, rev_y, pred_price * 365 * 0.85]
         })
-        fig_proj = px.bar(
-            proj_df, x="Scénario", y="Revenu annuel (€)",
-            color="Scénario", text_auto=".0f",
-            title="Projection annuelle selon l'occupation",
-            template="plotly_white",
-            color_discrete_sequence=["#94A3B8", "#FF385C", "#00A699"]
+        fig_p = px.bar(
+            proj_df, x="Scénario", y="Revenu (€)", color="Scénario",
+            text_auto=".0f", color_discrete_sequence=["#94A3B8", "#FF385C", "#00A699"]
         )
-        fig_proj.update_layout(showlegend=False)
-        st.plotly_chart(fig_proj, use_container_width=True)
+        fig_p.update_layout(showlegend=False, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", height=300)
+        st.plotly_chart(fig_p, use_container_width=True)
 
-# === TAB 3 : ANALYSE DE MARCHÉ ===
+# === TAB 3 ===
 with tab3:
-    st.subheader("📊 Comparaison des 4 marchés français")
-    col1, col2 = st.columns(2)
-    with col1:
+    c1, c2 = st.columns(2)
+    with c1:
         fig_box = px.box(
             df, x="ville", y="price", color="ville",
             title="Distribution des prix par ville (€)",
-            template="plotly_white"
+            color_discrete_sequence=["#FF385C", "#0F172A", "#00A699", "#64748B"]
         )
-        fig_box.update_layout(showlegend=False)
+        fig_box.update_layout(showlegend=False, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
         st.plotly_chart(fig_box, use_container_width=True)
-    with col2:
-        avg_price = df.groupby(["ville", "room_type"])["price"].median().reset_index()
+    with c2:
+        avg_p = df.groupby(["ville", "room_type"])["price"].median().reset_index()
         fig_bar = px.bar(
-            avg_price, x="ville", y="price", color="room_type",
-            barmode="group", title="Prix médian par ville et type (€)",
-            template="plotly_white"
+            avg_p, x="ville", y="price", color="room_type", barmode="group",
+            title="Prix médian par ville et type (€)",
+            color_discrete_sequence=["#0F172A", "#FF385C", "#00A699", "#94A3B8"]
         )
+        fig_bar.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
         st.plotly_chart(fig_bar, use_container_width=True)
 
-# === TAB 4 : MODÈLE IA & FEATURE IMPORTANCE ===
+# === TAB 4 ===
 with tab4:
-    st.subheader("🧠 Architecture & Importance des Variables (XGBoost)")
-    col_m1, col_m2 = st.columns([1, 1.4])
+    col_m1, col_m2 = st.columns([1, 1.5])
     with col_m1:
+        st.markdown("#### Pipeline Machine Learning")
         st.markdown("""
-        * **Algorithme :** `XGBRegressor` (200 arbres, `learning_rate=0.05`, `max_depth=8`)
+        * **Modèle :** `XGBRegressor` (200 arbres, `lr=0.05`, `max_depth=8`)
         * **Prétraitement :** `SimpleImputer` + `StandardScaler` + `OneHotEncoder`
-        * **Cible :** `np.log1p(price)` pour stabiliser la variance sur les biens de luxe
-        * **Déploiement :** Entraînement en mémoire via `@st.cache_resource` sur Streamlit Cloud
+        * **Cible :** `np.log1p(price)` (réduction de l'asymétrie des prix)
+        * **Architecture :** Entraînement en cache mémoire via `@st.cache_resource`
         """)
     with col_m2:
         try:
             ohe = model.named_steps["preprocessor"].named_transformers_["cat"].named_steps["onehot"]
-            cat_names = list(ohe.get_feature_names_out(FEATURES_CAT))
-            all_names = FEATURES_NUM + cat_names
-            importances = model.named_steps["model"].feature_importances_
-            imp_df = pd.DataFrame({"Feature": all_names, "Importance": importances}).sort_values("Importance", ascending=False).head(12)
+            all_names = FEATURES_NUM + list(ohe.get_feature_names_out(FEATURES_CAT))
+            imp_df = pd.DataFrame({
+                "Feature": all_names,
+                "Importance": model.named_steps["model"].feature_importances_
+            }).sort_values("Importance", ascending=False).head(12)
             fig_imp = px.bar(
-                imp_df.sort_values("Importance"),
-                x="Importance", y="Feature", orientation="h",
-                title="Top 12 des variables les plus influentes",
-                template="plotly_white",
-                color="Importance", color_continuous_scale="Reds"
+                imp_df.sort_values("Importance"), x="Importance", y="Feature",
+                orientation="h", title="Top 12 des variables influentes",
+                color="Importance", color_continuous_scale=["#FECDD3", "#FF385C", "#0F172A"]
             )
+            fig_imp.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", coloraxis_showscale=False)
             st.plotly_chart(fig_imp, use_container_width=True)
         except Exception:
-            st.info("Graphique d'importance des variables non disponible.")
+            st.info("Graphique d'importance indisponible.")
