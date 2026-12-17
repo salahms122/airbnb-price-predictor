@@ -521,28 +521,28 @@ with tab4:
 
             with col_ap:
                 st.markdown(f"**Après : Meublé Style {style_ia}**")
-                if "REPLICATE_API_TOKEN" in st.secrets:
+                if "HF_TOKEN" in st.secrets:
                     try:
-                        import replicate
+                        import requests, io
+                        from PIL import Image
                         with st.spinner("Génération de l'aménagement par l'IA..."):
+                            API_URL = "https://api-inference.huggingface.co/models/black-forest-labs/FLUX.1-schnell"
+                            headers = {"Authorization": f"Bearer {st.secrets['HF_TOKEN']}"}
                             prompt = (
                                 f"Professional interior design photo of a furnished {piece_ia.lower()}, "
                                 f"{style_ia.lower()} style, {gamme_ia.lower()} furniture, natural light, "
-                                f"keep exact same walls, floor and windows, photorealistic, architectural digest"
+                                f"photorealistic, architectural digest, bright modern Airbnb"
                             )
-                            output = replicate.run(
-                                "adirik/interior-design:76604baddc85b1b4616e1c6475eca080da339c8875bd4996705440484a6eac38",
-                                input={
-                                    "image": uploaded_file,
-                                    "prompt": prompt,
-                                    "negative_prompt": "lowres, watermark, banner, logo, text, deformed, blurry",
-                                }
-                            )
-                            st.image(str(output), use_container_width=True)
+                            res = requests.post(API_URL, headers=headers, json={"inputs": prompt}, timeout=60)
+                            if res.status_code == 200:
+                                img = Image.open(io.BytesIO(res.content))
+                                st.image(img, use_container_width=True)
+                            else:
+                                st.error(f"Erreur Hugging Face ({res.status_code}) : {res.text[:200]}")
                     except Exception as e:
-                        st.error(f"Erreur API Replicate : {e}")
+                        st.error(f"Erreur : {e}")
                 else:
-                    st.warning("Ajoute `REPLICATE_API_TOKEN` dans les Secrets Streamlit Cloud pour générer l'image IA.")
+                    st.warning("Ajoute `HF_TOKEN` dans les Secrets Streamlit Cloud pour générer l'image IA.")
 
             # Carte d'impact tarifaire
             pct_gain = (gain_nuit / pred_price * 100) if pred_price > 0 else 0
