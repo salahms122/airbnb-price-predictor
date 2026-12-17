@@ -526,7 +526,7 @@ with tab4:
                         import requests, io
                         from PIL import Image
                         with st.spinner("Génération de l'aménagement par l'IA..."):
-                            API_URL = "https://api-inference.huggingface.co/models/black-forest-labs/FLUX.1-schnell"
+                            API_URL = "https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell"
                             headers = {"Authorization": f"Bearer {st.secrets['HF_TOKEN']}"}
                             prompt = (
                                 f"Professional interior design photo of a furnished {piece_ia.lower()}, "
