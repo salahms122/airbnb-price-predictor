@@ -125,9 +125,10 @@ fig_map = px.scatter_map(
     color_continuous_scale="Turbo",
     range_color=[df_map["price"].quantile(0.05), df_map["price"].quantile(0.95)],
     hover_data=["room_type", "bedrooms", "review_scores_rating", "price"],
+    center={"lat": df_map["latitude"].mean(), "lon": df_map["longitude"].mean()},
     zoom=11,
     height=550,
-    map_style="open-street-map",
+    map_style="carto-positron",
     title=f"Répartition géographique et prix Airbnb — {ville}"
 )
 st.plotly_chart(fig_map, use_container_width=True)
