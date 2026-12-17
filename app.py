@@ -521,28 +521,25 @@ with tab4:
 
             with col_ap:
                 st.markdown(f"**Après : Meublé Style {style_ia}**")
-                if "HF_TOKEN" in st.secrets:
-                    try:
-                        import requests, io
-                        from PIL import Image
-                        with st.spinner("Génération de l'aménagement par l'IA..."):
-                            API_URL = "https://router.huggingface.co/hf-inference/models/stabilityai/stable-diffusion-xl-base-1.0"
-                            headers = {"Authorization": f"Bearer {st.secrets['HF_TOKEN']}"}
-                            prompt = (
-                                f"Professional interior design photo of a furnished {piece_ia.lower()}, "
-                                f"{style_ia.lower()} style, {gamme_ia.lower()} furniture, natural light, "
-                                f"photorealistic, architectural digest, bright modern Airbnb"
-                            )
-                            res = requests.post(API_URL, headers=headers, json={"inputs": prompt}, timeout=60)
-                            if res.status_code == 200:
-                                img = Image.open(io.BytesIO(res.content))
-                                st.image(img, use_container_width=True)
-                            else:
-                                st.error(f"Erreur Hugging Face ({res.status_code}) : {res.text[:200]}")
-                    except Exception as e:
-                        st.error(f"Erreur : {e}")
-                else:
-                    st.warning("Ajoute `HF_TOKEN` dans les Secrets Streamlit Cloud pour générer l'image IA.")
+                try:
+                    import urllib.parse, requests, io
+                    from PIL import Image
+                    with st.spinner("Génération de l'aménagement par l'IA..."):
+                        prompt = (
+                            f"Professional interior design photo of a furnished {piece_ia.lower()}, "
+                            f"{style_ia.lower()} style, {gamme_ia.lower()} furniture, natural light, "
+                            f"photorealistic, architectural digest, bright modern Airbnb"
+                        )
+                        encoded_prompt = urllib.parse.quote(prompt)
+                        img_url = f"https://image.pollinations.ai/prompt/{encoded_prompt}?width=1024&height=768&nologo=true"
+                        res = requests.get(img_url, timeout=60)
+                        if res.status_code == 200:
+                            img = Image.open(io.BytesIO(res.content))
+                            st.image(img, use_container_width=True)
+                        else:
+                            st.error(f"Erreur de génération ({res.status_code})")
+                except Exception as e:
+                    st.error(f"Erreur : {e}")
 
             # Carte d'impact tarifaire
             pct_gain = (gain_nuit / pred_price * 100) if pred_price > 0 else 0
