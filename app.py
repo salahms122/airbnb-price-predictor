@@ -521,25 +521,55 @@ with tab4:
 
             with col_ap:
                 st.markdown(f"**Après : Meublé Style {style_ia}**")
-                try:
-                    import urllib.parse, requests, io
-                    from PIL import Image
-                    with st.spinner("Génération de l'aménagement par l'IA..."):
-                        prompt = (
-                            f"Professional interior design photo of a furnished {piece_ia.lower()}, "
-                            f"{style_ia.lower()} style, {gamme_ia.lower()} furniture, natural light, "
-                            f"photorealistic, architectural digest, bright modern Airbnb"
-                        )
-                        encoded_prompt = urllib.parse.quote(prompt)
-                        img_url = f"https://image.pollinations.ai/prompt/{encoded_prompt}?width=1024&height=768&nologo=true"
-                        res = requests.get(img_url, timeout=60)
-                        if res.status_code == 200:
-                            img = Image.open(io.BytesIO(res.content))
-                            st.image(img, use_container_width=True)
-                        else:
-                            st.error(f"Erreur de génération ({res.status_code})")
-                except Exception as e:
-                    st.error(f"Erreur : {e}")
+                if "GEMINI_API_KEY" in st.secrets:
+                    try:
+                        import requests, base64, io
+                        from PIL import Image
+                        with st.spinner("Génération de l'aménagement par Gemini IA..."):
+                            # Convertir la photo uploadée en base64
+                            img_bytes = uploaded_file.getvalue()
+                            img_b64 = base64.b64encode(img_bytes).decode("utf-8")
+                            mime_type = uploaded_file.type or "image/jpeg"
+
+                            prompt = (
+                                f"Edit this exact room photo to perform virtual home staging. "
+                                f"Keep the EXACT same walls, windows, floor, ceiling, lighting and perspective. "
+                                f"Only add realistic, modern {style_ia.lower()} furniture for a {piece_ia.lower()} "
+                                f"({gamme_ia.lower()} quality), rugs, plants and subtle decor. "
+                                f"Do NOT change the architecture of the room."
+                            )
+
+                            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-exp-image-generation:generateContent?key={st.secrets['GEMINI_API_KEY']}"
+                            payload = {
+                                "contents": [{
+                                    "parts": [
+                                        {"text": prompt},
+                                        {"inline_data": {"mime_type": mime_type, "data": img_b64}}
+                                    ]
+                                }],
+                                "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]}
+                            }
+
+                            res = requests.post(url, json=payload, timeout=60)
+                            if res.status_code == 200:
+                                data = res.json()
+                                parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                                img_found = False
+                                for part in parts:
+                                    if "inlineData" in part:
+                                        out_b64 = part["inlineData"]["data"]
+                                        out_img = Image.open(io.BytesIO(base64.b64decode(out_b64)))
+                                        st.image(out_img, use_container_width=True)
+                                        img_found = True
+                                        break
+                                if not img_found:
+                                    st.warning("Gemini n'a pas renvoyé d'image. Réessaie avec un autre prompt.")
+                            else:
+                                st.error(f"Erreur Gemini ({res.status_code}) : {res.text[:250]}")
+                    except Exception as e:
+                        st.error(f"Erreur : {e}")
+                else:
+                    st.warning("Ajoute `GEMINI_API_KEY` dans les Secrets Streamlit Cloud.")
 
             # Carte d'impact tarifaire
             pct_gain = (gain_nuit / pred_price * 100) if pred_price > 0 else 0
